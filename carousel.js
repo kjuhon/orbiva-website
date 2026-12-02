@@ -8,7 +8,6 @@
   let timer;
   let visible = false;
   let touchX = null;
-  let pauseUntil = 0;
 
   for (const img of root.querySelectorAll('img[data-src]')) {
     img.loading = 'eager';
@@ -19,10 +18,7 @@
   function schedule() {
     clearTimeout(timer);
     if (visible && !reduced.matches && document.visibilityState === 'visible') {
-      timer = setTimeout(() => {
-        if (Date.now() < pauseUntil) schedule();
-        else show(index + 1);
-      }, Math.max(5000, pauseUntil - Date.now()));
+      timer = setTimeout(() => show(index + 1), 5000);
     }
   }
 
@@ -38,17 +34,16 @@
       page.classList.toggle('is-active', i === index);
       page.setAttribute('aria-current', String(i === index));
     });
-    tabs.forEach((tab, i) => { tab.setAttribute('aria-pressed', String(i === index)); document.getElementById(tab.getAttribute('aria-controls').split(' ')[1]).hidden = i !== index; });
+    tabs.forEach((tab, i) => tab.setAttribute('aria-pressed', String(i === index)));
     schedule();
   }
 
   [pages, tabs].forEach(buttons => buttons.forEach((button, i) => {
-    button.addEventListener('click', () => { pauseUntil = Date.now() + 12000; show(i); }, options);
+    button.addEventListener('click', () => show(i), options);
   }));
   root.addEventListener('keydown', event => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     event.preventDefault();
-    pauseUntil = Date.now() + 12000;
     show(index + (event.key === 'ArrowRight' ? 1 : -1));
   }, options);
   root.addEventListener('touchstart', event => {
@@ -58,7 +53,7 @@
     if (touchX === null) return;
     const distance = event.changedTouches[0].clientX - touchX;
     touchX = null;
-    if (Math.abs(distance) > 40) { pauseUntil = Date.now() + 12000; show(index + (distance < 0 ? 1 : -1)); }
+    if (Math.abs(distance) > 40) show(index + (distance < 0 ? 1 : -1));
   }, {...options, passive:true});
   const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
